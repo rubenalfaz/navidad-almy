@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OPERACIÓN: NAVIDAD HACKEADA</title>
+  <style>
+    :root {
+      --bg-dark: #050a14;
+      --bg-panel: #0a1426;
+      --bg-terminal: #040911;
+      --green: #00ff88;
+      --green-dim: #00b862;
+      --red: #ff3355;
+      --amber: #ffbe3b;
+      --cyan: #22d3ee;
+      --text: #e2f1ff;
+      --text-muted: #7f9bb8;
+      --border: #173054;
+      --font-mono: 'Consolas', 'Courier New', 'Liberation Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-mono);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(0, 255, 136, 0.06), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(255, 51, 85, 0.07), transparent 40%),
+        var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Sutil efecto scanlines */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14),
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 780px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 0 40px rgba(0, 255, 136, 0.1), 0 0 80px rgba(0, 0, 0, 0.7);
+      overflow: clip;
+      position: relative;
+      z-index: 1;
+      margin: auto 0;
+    }
+
+    /* Bloque fijo superior para que el reloj siempre esté visible en móvil */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #070f1d;
+    }
+
+    /* Cabecera estilo terminal */
+    .topbar {
+      background: #070f1d;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: clamp(0.76rem, 3.4vw, 0.95rem);
+      color: var(--green);
+      letter-spacing: 0.5px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dot {
+      flex-shrink: 0;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 8px var(--red);
+      animation: blink 1.2s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-sound {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 8px 10px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      transition: all 0.2s;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    .btn-sound:hover {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    /* Barra de estado del juego */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(4, 9, 17, 0.94);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .progress-label {
+      font-size: clamp(0.7rem, 2.8vw, 0.78rem);
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      background: #0d1c33;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green-dim), var(--green));
+      transition: width 0.5s ease;
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #040911;
+      border: 1px solid var(--green-dim);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: clamp(1rem, 4vw, 1.2rem);
+      font-weight: 700;
+      color: var(--green);
+      min-width: 96px;
+      justify-content: center;
+      transition: all 0.3s;
+      flex-shrink: 0;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .progress-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #0d1c33;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green-dim), var(--green));
+      transition: width 0.5s ease;
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #040911;
+      border: 1px solid var(--green-dim);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--green);
+      min-width: 112px;
+      justify-content: center;
+      transition: all 0.3s;
+    }
+
+    .timer-box.warning {
+      border-color: var(--amber);
+      color: var(--amber);
+      box-shadow: 0 0 12px rgba(255, 190, 59, 0.35);
+    }
+
+    .timer-box.danger {
+      border-color: var(--red);
+      color: var(--red);
+      box-shadow: 0 0 18px rgba(255, 51, 85, 0.6);
+      animation: pulse 0.6s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    /* Pantallas */
+    .screen {
+      display: none;
+      padding: 18px 14px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-title {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      color: var(--green);
+      text-shadow: 0 0 14px rgba(0, 255, 136, 0.45);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .alert-badge {
+      display: inline-block;
+      background: rgba(255, 51, 85, 0.14);
+      border: 1px solid var(--red);
+      color: var(--red);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+
+    .terminal-box {
+      background: var(--bg-terminal);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 14px 0;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .terminal-box.zero {
+      border-left-color: var(--red);
+      background: rgba(255, 51, 85, 0.06);
+    }
+
+    .zero-tag {
+      color: var(--red);
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .santa-tag {
+      color: var(--green);
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: clamp(0.9rem, 3.5vw, 0.98rem);
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--green);
+      background: rgba(0, 255, 136, 0.12);
+      color: var(--green);
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:hover {
+      background: var(--green);
+      color: #03100a;
+      box-shadow: 0 0 18px rgba(0, 255, 136, 0.45);
+    }
+
+    .btn-red {
+      border-color: var(--red);
+      background: rgba(255, 51, 85, 0.12);
+      color: var(--red);
+    }
+
+    .btn-red:hover {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(255, 51, 85, 0.45);
+    }
+
+    .btn-secondary {
+      border-color: var(--amber);
+      background: rgba(255, 190, 59, 0.08);
+      color: var(--amber);
+      padding: 9px 14px;
+      font-size: 0.84rem;
+    }
+
+    .btn-secondary:hover {
+      background: var(--amber);
+      color: #140f02;
+      box-shadow: 0 0 14px rgba(255, 190, 59, 0.35);
+    }
+
+    /* Zona de prueba */
+    .challenge-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .challenge-title {
+      font-size: 1.2rem;
+      color: var(--cyan);
+    }
+
+    .attempt-pill {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .challenge-desc {
+      line-height: 1.6;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+
+    .cipher-display {
+      background: #02060c;
+      border: 1px dashed var(--green-dim);
+      padding: 16px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: clamp(1.1rem, 3.2vw, 1.5rem);
+      color: var(--green);
+      letter-spacing: 3px;
+      margin: 14px 0;
+      word-break: break-word;
+    }
+
+    .clues-list {
+      list-style: none;
+      margin: 12px 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .clues-list li {
+      background: #06101f;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+
+    .input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .input-row .btn {
+      width: 100%;
+    }
+
+    .code-input {
+      width: 100%;
+      min-height: 48px;
+      background: #03070e;
+      border: 1px solid var(--border);
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .code-input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(0, 255, 136, 0.25);
+    }
+
+    /* Botones de opción múltiple */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .option-btn {
+      font-family: var(--font-mono);
+      font-size: clamp(0.88rem, 3.5vw, 1rem);
+      font-weight: 700;
+      min-height: 52px;
+      padding: 12px 10px;
+      background: #061121;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .option-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    /* Juego de memoria 4x4 */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      margin: 14px auto;
+    }
+
+    .mem-card {
+      width: 100%;
+      height: 100%;
+      perspective: 600px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .code-input {
+      flex: 1;
+      min-width: 180px;
+      background: #03070e;
+      border: 1px solid var(--border);
+      color: var(--green);
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      padding: 12px 14px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .code-input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(0, 255, 136, 0.25);
+    }
+
+    /* Botones de opción múltiple */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .option-btn {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 14px 12px;
+      background: #061121;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .option-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    /* Juego de memoria 4x4 */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      max-width: 420px;
+      margin: 16px auto;
+    }
+
+    .mem-card {
+      aspect-ratio: 1 / 1;
+      perspective: 600px;
+      cursor: pointer;
+    }
+
+    .mem-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease;
+    }
+
+    .mem-card.flipped .mem-inner,
+    .mem-card.matched .mem-inner {
+      transform: rotateY(180deg);
+    }
+
+    .mem-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      user-select: none;
+    }
+
+    .mem-front {
+      background: #0a1b33;
+      border: 1px solid var(--green-dim);
+      color: var(--green);
+      font-size: 1.2rem;
+    }
+
+    .mem-back {
+      background: #0f2744;
+      border: 1px solid var(--cyan);
+      transform: rotateY(180deg);
+    }
+
+    .mem-card.matched .mem-back {
+      background: rgba(0, 255, 136, 0.18);
+      border-color: var(--green);
+      box-shadow: 0 0 12px rgba(0, 255, 136, 0.35);
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: rgba(255, 190, 59, 0.08);
+      border: 1px solid var(--amber);
+      border-radius: 8px;
+      color: var(--amber);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .hint-box.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    .feedback.error {
+      display: block;
+      background: rgba(255, 51, 85, 0.12);
+      border: 1px solid var(--red);
+      color: var(--red);
+    }
+
+    .feedback.success {
+      display: block;
+      background: rgba(0, 255, 136, 0.12);
+      border: 1px solid var(--green);
+      color: var(--green);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (min-width: 600px) {
+      body {
+        justify-content: center;
+        padding: 16px;
+      }
+      .screen {
+        padding: 26px 22px;
+      }
+      .input-row {
+        flex-direction: row;
+      }
+      .input-row .btn {
+        width: auto;
+        white-space: nowrap;
+      }
+    }
+
+    /* Overlay de transición (acceso concedido) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 14, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .overlay.active {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .overlay-card {
+      max-width: 520px;
+      width: 100%;
+      background: var(--bg-panel);
+      border: 2px solid var(--green);
+      border-radius: 14px;
+      padding: 28px 22px;
+      box-shadow: 0 0 40px rgba(0, 255, 136, 0.35);
+    }
+
+    .overlay-card.denied {
+      border-color: var(--red);
+      box-shadow: 0 0 40px rgba(255, 51, 85, 0.45);
+    }
+
+    .access-banner {
+      font-size: clamp(1.3rem, 4vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+
+    .access-banner.ok { color: var(--green); }
+    .access-banner.fail { color: var(--red); }
+
+    /* Pantalla final */
+    .final-gift {
+      margin: 22px 0;
+      padding: 22px 16px;
+      background: linear-gradient(135deg, rgba(0, 255, 136, 0.14), rgba(34, 211, 238, 0.1));
+      border: 2px solid var(--green);
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 0 28px rgba(0, 255, 136, 0.28);
+      animation: pulseGlow 1.8s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { box-shadow: 0 0 18px rgba(0, 255, 136, 0.22); }
+      to { box-shadow: 0 0 36px rgba(0, 255, 136, 0.55); }
+    }
+
+    .final-gift .label {
+      font-size: 0.9rem;
+      color: var(--amber);
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .final-gift .location {
+      font-size: clamp(1.25rem, 3.8vw, 1.7rem);
+      color: #ffffff;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .footer-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: #060d19;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="sticky-header">
+      <!-- Cabecera principal -->
+      <div class="topbar">
+        <div class="brand">
+          <span class="dot" id="statusDot"></span>
+          <span>🎅 OPERACIÓN: NAVIDAD HACKEADA</span>
+        </div>
+        <div class="top-controls">
+          <button class="btn-sound" id="soundToggle" type="button">🔊 ON</button>
+        </div>
+      </div>
+
+      <!-- HUD con progreso y cronómetro de 2:00 -->
+      <div class="hud" id="hud" style="display: none;">
+        <div class="progress-wrap">
+          <div class="progress-label" id="progressLabel">PRUEBA 1 DE 10</div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+        <div class="timer-box" id="timerBox">⏱ 02:00</div>
+      </div>
+    </div>
+
+    <!-- PANTALLA DE INICIO -->
+    <section class="screen active" id="screenIntro">
+      <div class="center">
+        <span class="alert-badge">⚠️ ALERTA CRÍTICA DE SEGURIDAD</span>
+        <h1 class="hero-title">🎅 OPERACIÓN: NAVIDAD HACKEADA</h1>
+      </div>
+
+      <div class="terminal-box">
+        <span class="santa-tag">🎄 TRANSMISIÓN DEL POLO NORTE</span>
+        El ordenador central de Papá Noel ha sido hackeado por un misterioso intruso llamado <strong>ZERO</strong>.
+        Durante el ataque ha alterado el registro de entregas y tu regalo ha terminado fuera del árbol de Navidad.
+        Necesitamos tu ayuda, <strong>Almy</strong>, para recuperar el control del sistema.
+      </div>
+
+      <div class="terminal-box zero">
+        <span class="zero-tag">👾 MENSAJE INTERCEPTADO DE ZERO</span>
+        «¡Vaya, vaya! Así que tú eres Almy... He bloqueado el ordenador con 10 pruebas de seguridad y solo tendrás <strong>2 minutos</strong> para cada una. Si el tiempo llega a cero, perderás todo tu progreso y cambiaré las pruebas de sitio. ¡Que empiece el juego!»
+      </div>
+
+      <div class="center" style="margin-top: 22px;">
+        <button class="btn" id="btnStart" type="button">▶ INICIAR MISIÓN</button>
+      </div>
+    </section>
+
+    <!-- PANTALLA DE PRUEBAS -->
+    <section class="screen" id="screenGame">
+      <div class="challenge-header">
+        <h2 class="challenge-title" id="challengeTitle"></h2>
+        <span class="attempt-pill" id="attemptPill">INTENTO #1</span>
+      </div>
+
+      <div id="challengeBody"></div>
+
+      <div class="feedback" id="feedback"></div>
+
+      <div class="hint-box" id="hintBox"></div>
+
+      <div class="toolbar">
+        <button class="btn btn-secondary" id="btnHint" type="button">💡 Pedir pista</button>
+        <span style="font-size:0.78rem; color:var(--text-muted);" id="pairsInfo"></span>
+      </div>
+    </section>
+
+    <!-- PANTALLA DE CONEXIÓN INTERRUMPIDA (TIEMPO AGOTADO) -->
+    <section class="screen" id="screenTimeout">
+      <div class="center">
+        <span class="alert-badge">⛔ CONEXIÓN INTERRUMPIDA</span>
+        <h1 class="hero-title" style="color:var(--red); text-shadow:0 0 16px rgba(255,51,85,0.45);">
+          ACCESO DENEGADO
+        </h1>
+      </div>
+
+      <div class="terminal-box zero">
+        <span class="zero-tag">👾 ZERO</span>
+        <p id="timeoutMessage"></p>
+      </div>
+
+      <div class="terminal-box" style="text-align:center;">
+        Has perdido todo el progreso de este intento.<br />
+        Las 10 pruebas han sido <strong>rotadas a un nuevo orden</strong>.
+      </div>
+
+      <div class="center" style="margin-top: 20px;">
+        <button class="btn btn-red" id="btnRetry" type="button">↻ REINICIAR MISIÓN</button>
+      </div>
+    </section>
+
+    <!-- PANTALLA FINAL -->
+    <section class="screen" id="screenFinal">
+      <div class="center">
+        <span class="alert-badge" style="border-color:var(--green); color:var(--green); background:rgba(0,255,136,0.12);">
+          ✅ SISTEMA RESTAURADO
+        </span>
+        <h1 class="hero-title">ACCESO CONCEDIDO</h1>
+        <p style="font-size:1.15rem; color:var(--cyan); font-weight:700; margin-bottom:14px;">
+          ¡LO HAS CONSEGUIDO, ALMY!
+        </p>
+      </div>
+
+      <div class="terminal-box">
+        <span class="santa-tag">🎅 MENSAJE DE PAPÁ NOEL</span>
+        «¡Sabía que podía confiar en ti, Almy! Has demostrado tener una mente brillante. Has conseguido derrotar a ZERO y recuperar el ordenador del Polo Norte. Pero todavía queda una última misión...»
+      </div>
+
+      <div class="final-gift">
+        <div class="label">🎁 ÚLTIMA PRUEBA</div>
+        <div class="location">TU REGALO ESTÁ DETRÁS DE LA TV DEL SALÓN.</div>
+      </div>
+
+      <p class="center" style="font-size:1.1rem; color:var(--green); font-weight:700; margin-top:16px;">
+        «¡Feliz Navidad, Almy! Misión completada».
+      </p>
+
+      <div class="center" style="margin-top: 20px;">
+        <button class="btn" id="btnPlayAgain" type="button">↺ VOLVER A JUGAR</button>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      TERMINAL POLO NORTE v20.26 · SISTEMA LOCAL OFFLINE · MODO SEGURO
+    </div>
+  </div>
+
+  <!-- OVERLAY DE ÉXITO ENTRE PRUEBAS -->
+  <div class="overlay" id="successOverlay">
+    <div class="overlay-card">
+      <div class="access-banner ok">✅ ACCESO CONCEDIDO</div>
+      <div class="terminal-box zero" style="text-align:left;">
+        <span class="zero-tag">👾 ZERO</span>
+        <span id="zeroSuccessMsg"></span>
+      </div>
+      <p style="color:var(--text-muted); font-size:0.85rem; margin-top:10px;">
+        Cargando siguiente nodo de seguridad...
+      </p>
+    </div>
+  </div>
+
+  <script>
+    /***********************************************************************
+     * 1. SISTEMA DE SONIDO OPCIONAL (Web Audio API - 100% offline)
+     ***********************************************************************/
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) audioCtx = new AudioContext();
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration = 0.12, type = 'sine', volume = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(volume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {
+        // Silencioso si el navegador bloquea el audio
+      }
+    }
+
+    function soundSuccess() {
+      playTone(523.25, 0.1, 'triangle', 0.1);
+      setTimeout(() => playTone(659.25, 0.1, 'triangle', 0.1), 100);
+      setTimeout(() => playTone(783.99, 0.22, 'triangle', 0.1), 200);
+    }
+
+    function soundError() {
+      playTone(200, 0.16, 'sawtooth', 0.09);
+      setTimeout(() => playTone(150, 0.22, 'sawtooth', 0.09), 150);
+    }
+
+    function soundTick() {
+      playTone(880, 0.05, 'square', 0.04);
+    }
+
+    function soundTimeout() {
+      playTone(300, 0.25, 'sawtooth', 0.1);
+      setTimeout(() => playTone(220, 0.25, 'sawtooth', 0.1), 220);
+      setTimeout(() => playTone(140, 0.45, 'sawtooth', 0.12), 440);
+    }
+
+    function soundVictory() {
+      const notes = [523, 659, 784, 1046];
+      notes.forEach((n, i) => {
+        setTimeout(() => playTone(n, 0.25, 'triangle', 0.12), i * 140);
+      });
+    }
+
+    /***********************************************************************
+     * 2. MENSAJES DE ZERO
+     ***********************************************************************/
+    const ZERO_SUCCESS_MESSAGES = [
+      '«No está mal, pero todavía te queda mucho por aprender».',
+      '«¡Vaya! Has tenido suerte en esta... disfruta mientras puedas».',
+      '«Disfruta mientras puedas, porque la siguiente prueba no será tan fácil».',
+      '«Hmm... empiezas a ser un poco molesta, Almy».',
+      '«¿En serio has pasado esa? Me estás obligando a esforzarme».',
+      '«¡Eso no me lo esperaba! Empiezo a preocuparme».',
+      '«Oye, tranquila... ¡no hace falta ir tan rápido!».',
+      '«¡Mis cortafuegos están temblando! ¿Quién te ha enseñado esto?».',
+      '«¡NO! ¡Solo queda una prueba! No puede ser...».',
+      '«¡NOOO! ¿Cómo has conseguido superar mi sistema?».'
+    ];
+
+    const ZERO_ERROR_MESSAGES = [
+      '«¡Acceso denegado! ¿Te has quedado congelada?».',
+      '«Nope. Inténtalo de nuevo antes de que el reloj te alcance».',
+      '«Mmm, casi... bueno, en realidad no. ¡Prueba otra vez!».',
+      '«¡Error de seguridad! Mi firewall se está riendo ahora mismo».'
+    ];
+
+    const ZERO_TIMEOUT_MESSAGES = [
+      '«¡JAJAJA! ¡Se acabó el tiempo, Almy! Te he cambiado todas las pruebas de sitio. Tendrás que empezar de nuevo. ¡A ver si esta vez consigues vencerme!».',
+      '«¡TIC, TAC, BOOM! El tiempo ha vencido. He mezclado mi laberinto digital. ¡Otra vez desde el principio, Almy!».',
+      '«¡Conexión cortada! Eres demasiado lenta para mi sistema. He rotado los nodos de seguridad... ¡suerte en el siguiente intento!».'
+    ];
+
+    /***********************************************************************
+     * 3. DEFINICIÓN DE LAS 10 PRUEBAS (TODAS VERIFICADAS)
+     ***********************************************************************/
+    const CHALLENGES = [
+      {
+        id: 'cifrado',
+        title: 'PRUEBA: MENSAJE CIFRADO',
+        type: 'text',
+        desc: 'ZERO ha interceptado una palabra clave con un <strong>cifrado César (+3)</strong> usando el abecedario inglés (A–Z, sin Ñ). Para descifrarla, retrocede 3 letras cada carácter.',
+        display: 'WULQHR',
+        answer: ['TRINEO'],
+        placeholder: 'Escribe la palabra descifrada...',
+        hint: 'La W retrocede 3 letras y pasa a ser T. La U pasa a ser R. (T-R-I-N-E-O).'
+      },
+      {
+        id: 'secuencia_num',
+        title: 'PRUEBA: SECUENCIA NUMÉRICA',
+        type: 'text',
+        inputmode: 'numeric',
+        desc: 'Encuentra el patrón lógico y escribe el número que falta para desbloquear el puerto.',
+        display: '2,  6,  12,  20,  30,  ?',
+        answer: ['42'],
+        placeholder: 'Escribe el siguiente número...',
+        hint: 'Mira la diferencia entre cada número: +4, +6, +8, +10... ahora toca sumar +12.'
+      },
+      {
+        id: 'memoria',
+        title: 'PRUEBA: MEMORIA NAVIDEÑA',
+        type: 'memory',
+        desc: 'Encuentra las <strong>8 parejas</strong> de iconos navideños antes de que se acabe el tiempo.',
+        symbols: ['🎅', '🎄', '⭐', '🦌', '🎁', '❄️', '🔔', '🧦'],
+        hint: 'Concéntrate en las esquinas primero y recuerda dónde apareció cada icono al girarlo.'
+      },
+      {
+        id: 'acertijo',
+        title: 'PRUEBA: ACERTIJO DE SEGURIDAD',
+        type: 'text',
+        desc: 'Resuelve este acertijo para desactivar el bloqueo verbal:',
+        display: '«Tiene ciudades, pero no casas; tiene montañas, pero no árboles; tiene agua, pero no peces. ¿Qué es?»',
+        answer: ['MAPA', 'UN MAPA', 'EL MAPA'],
+        placeholder: 'Escribe tu respuesta...',
+        hint: 'Es algo que puedes doblar o ver en el móvil cuando viajas para no perderte.'
+      },
+      {
+        id: 'orden_logico',
+        title: 'PRUEBA: ORDEN LÓGICO',
+        type: 'text',
+        desc: 'Ordena los 4 servidores (A, B, C, D) del <strong>más antiguo al más reciente</strong> según estas pistas. Escribe las 4 letras seguidas sin espacios (ej: ABCD):',
+        clues: [
+          '1. D se instaló antes que A.',
+          '2. C se instaló después de A.',
+          '3. B se instaló justo antes de C.'
+        ],
+        answer: ['DABC'],
+        placeholder: 'Ej: ABCD',
+        hint: 'D va antes que A. Y al final siempre van juntos B y C en ese orden.'
+      },
+      {
+        id: 'intruso',
+        title: 'PRUEBA: ENCUENTRA EL INTRUSO',
+        type: 'choice',
+        desc: 'Solo uno de estos elementos <strong>NO</strong> es una herramienta de protección informática. Pulsa el intruso:',
+        options: ['Firewall', 'Antivirus', 'VPN', 'Troyano'],
+        answer: ['TROYANO'],
+        hint: 'Tres sirven para defender tu ordenador; el otro es un tipo de malware.'
+      },
+      {
+        id: 'matematica',
+        title: 'PRUEBA: OPERACIÓN MATEMÁTICA',
+        type: 'text',
+        inputmode: 'numeric',
+        desc: 'Calcula el resultado respetando correctamente la <strong>jerarquía de operaciones</strong>:',
+        display: '8 + 4 × 3 − 6 ÷ 2 = ?',
+        answer: ['17'],
+        placeholder: 'Escribe el número...',
+        hint: 'Haz primero la multiplicación (4×3) y la división (6÷2), y luego suma y resta.'
+      },
+      {
+        id: 'desordenada',
+        title: 'PRUEBA: PALABRA DESORDENADA',
+        type: 'text',
+        desc: 'Ordena estas letras para descubrir un símbolo muy típico de la Navidad:',
+        display: 'L - E - T - A - R - S - E - L',
+        answer: ['ESTRELLA'],
+        placeholder: 'Escribe la palabra...',
+        hint: 'Suele colocarse en lo más alto del árbol de Navidad.'
+      },
+      {
+        id: 'codigo_alfabetico',
+        title: 'PRUEBA: CÓDIGO ALFABÉTICO',
+        type: 'text',
+        desc: 'Cada número corresponde a la posición de la letra en el abecedario inglés (A=1, B=2, ..., Z=26). Descifra la palabra:',
+        display: '19 - 1 - 14 - 20 - 1',
+        answer: ['SANTA'],
+        placeholder: 'Escribe la palabra...',
+        hint: 'A=1, N=14, S=19, T=20. ¡Es otro nombre de Papá Noel!'
+      },
+      {
+        id: 'secuencia_visual',
+        title: 'PRUEBA: SECUENCIA VISUAL',
+        type: 'choice',
+        desc: 'Observa el patrón de luces del servidor y elige qué luz debe ir a continuación:',
+        display: '🟢  🔵  🔴  🟢  🔵  🔴  🟢  🔵  ❓',
+        options: ['🟢 Verde', '🔵 Azul', '🔴 Rojo', '🟡 Amarillo'],
+        answer: ['🔴 ROJO'],
+        hint: 'La secuencia repite siempre un grupo de 3 colores: Verde, Azul, Rojo.'
+      }
+    ];
+
+    /***********************************************************************
+     * 4. ESTADO DEL JUEGO Y ROTACIÓN DETERMINISTA
+     ***********************************************************************/
+    const TIME_LIMIT = 120; // 2 minutos exactos
+    let attemptNumber = 1;
+    let order = [];
+    let currentIndex = 0;
+    let timeLeft = TIME_LIMIT;
+    let timerId = null;
+    let isTransitioning = false;
+
+    // Variables de memoria
+    let memFlipped = [];
+    let memMatched = 0;
+    let memLock = false;
+
+    // Rotación determinista: desplaza el array un paso distinto en cada intento
+    function buildOrder(attempt) {
+      const n = CHALLENGES.length; // 10
+      const shift = ((attempt - 1) * 6) % n; // Intento 1: 0, Intento 2: 6, Intento 3: 2, Intento 4: 8, Intento 5: 4...
+      const result = [];
+      for (let i = 0; i < n; i++) {
+        result.push((i + shift) % n);
+      }
+      return result;
+    }
+
+    function normalizeText(str) {
+      return str
+        .trim()
+        .toUpperCase()
+        .replace(/\s+/g, ' ');
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    /***********************************************************************
+     * 5. CONTROL DEL CRONÓMETRO
+     ***********************************************************************/
+    function startTimer() {
+      stopTimer();
+      timeLeft = TIME_LIMIT;
+      updateTimerUI();
+      timerId = setInterval(() => {
+        timeLeft--;
+        updateTimerUI();
+        if (timeLeft <= 10 && timeLeft > 0) {
+          soundTick();
+        }
+        if (timeLeft <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const box = document.getElementById('timerBox');
+      box.textContent = `⏱ ${formatTime(timeLeft)}`;
+      box.classList.remove('warning', 'danger');
+      if (timeLeft <= 10) {
+        box.classList.add('danger');
+      } else if (timeLeft <= 20) {
+        box.classList.add('warning');
+      }
+    }
+
+    function handleTimeout() {
+      soundTimeout();
+      document.getElementById('hud').style.display = 'none';
+      const msg = ZERO_TIMEOUT_MESSAGES[(attemptNumber - 1) % ZERO_TIMEOUT_MESSAGES.length];
+      document.getElementById('timeoutMessage').textContent = msg;
+      showScreen('screenTimeout');
+    }
+
+    /***********************************************************************
+     * 6. FLUJO DE LA PARTIDA
+     ***********************************************************************/
+    function startMission(isRetry = false) {
+      if (isRetry) {
+        attemptNumber++;
+      } else {
+        attemptNumber = 1;
+      }
+      order = buildOrder(attemptNumber);
+      currentIndex = 0;
+      document.getElementById('hud').style.display = 'flex';
+      showScreen('screenGame');
+      loadChallenge();
+    }
+
+    function loadChallenge() {
+      isTransitioning = false;
+      const ch = CHALLENGES[order[currentIndex]];
+      const total = CHALLENGES.length;
+
+      document.getElementById('progressLabel').textContent = `PRUEBA ${currentIndex + 1} DE ${total}`;
+      document.getElementById('progressFill').style.width = `${(currentIndex / total) * 100}%`;
+      document.getElementById('attemptPill').textContent = `INTENTO #${attemptNumber}`;
+      document.getElementById('challengeTitle').textContent = ch.title;
+
+      const feedback = document.getElementById('feedback');
+      feedback.className = 'feedback';
+      feedback.textContent = '';
+
+      const hintBox = document.getElementById('hintBox');
+      hintBox.className = 'hint-box';
+      hintBox.textContent = `💡 Pista: ${ch.hint}`;
+
+      document.getElementById('pairsInfo').textContent = '';
+
+      const body = document.getElementById('challengeBody');
+      body.innerHTML = '';
+
+      const desc = document.createElement('p');
+      desc.className = 'challenge-desc';
+      desc.innerHTML = ch.desc;
+      body.appendChild(desc);
+
+      if (ch.display) {
+        const disp = document.createElement('div');
+        disp.className = 'cipher-display';
+        disp.textContent = ch.display;
+        body.appendChild(disp);
+      }
+
+      if (ch.clues) {
+        const ul = document.createElement('ul');
+        ul.className = 'clues-list';
+        ch.clues.forEach(c => {
+          const li = document.createElement('li');
+          li.textContent = c;
+          ul.appendChild(li);
+        });
+        body.appendChild(ul);
+      }
+
+      if (ch.type === 'text') {
+        const row = document.createElement('div');
+        row.className = 'input-row';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'code-input';
+        input.placeholder = ch.placeholder || 'Escribe tu respuesta...';
+        input.autocomplete = 'off';
+        input.id = 'answerInput';
+        if (ch.inputmode) {
+          input.setAttribute('inputmode', ch.inputmode);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn';
+        btn.textContent = 'VERIFICAR';
+
+        btn.addEventListener('click', () => checkAnswer(input.value, ch.answer));
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') checkAnswer(input.value, ch.answer);
+        });
+
+        row.appendChild(input);
+        row.appendChild(btn);
+        body.appendChild(row);
+        setTimeout(() => input.focus(), 80);
+      } else if (ch.type === 'choice') {
+        const grid = document.createElement('div');
+        grid.className = 'options-grid';
+        ch.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'option-btn';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => checkAnswer(opt, ch.answer));
+          grid.appendChild(btn);
+        });
+        body.appendChild(grid);
+      } else if (ch.type === 'memory') {
+        renderMemoryGame(body, ch.symbols);
+      }
+
+      startTimer();
+    }
+
+    function renderMemoryGame(container, symbols) {
+      memFlipped = [];
+      memMatched = 0;
+      memLock = false;
+      document.getElementById('pairsInfo').textContent = `Parejas: 0 / ${symbols.length}`;
+
+      // Mezclar aleatoriamente en cada partida
+      const deck = [...symbols, ...symbols];
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'memory-grid';
+
+      deck.forEach(sym => {
+        const card = document.createElement('div');
+        card.className = 'mem-card';
+        card.dataset.symbol = sym;
+        card.innerHTML = `
+          <div class="mem-inner">
+            <div class="mem-face mem-front">?</div>
+            <div class="mem-face mem-back">${sym}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          if (memLock || isTransitioning) return;
+          if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+          card.classList.add('flipped');
+          playTone(520, 0.05, 'sine', 0.05);
+          memFlipped.push(card);
+
+          if (memFlipped.length === 2) {
+            memLock = true;
+            const [c1, c2] = memFlipped;
+            if (c1.dataset.symbol === c2.dataset.symbol) {
+              setTimeout(() => {
+                c1.classList.add('matched');
+                c2.classList.add('matched');
+                memMatched++;
+                document.getElementById('pairsInfo').textContent = `Parejas: ${memMatched} / ${symbols.length}`;
+                playTone(680, 0.08, 'triangle', 0.08);
+                memFlipped = [];
+                memLock = false;
+                if (memMatched === symbols.length) {
+                  handleSuccess();
+                }
+              }, 320);
+            } else {
+              setTimeout(() => {
+                c1.classList.remove('flipped');
+                c2.classList.remove('flipped');
+                playTone(220, 0.08, 'sawtooth', 0.05);
+                memFlipped = [];
+                memLock = false;
+              }, 650);
+            }
+          }
+        });
+        grid.appendChild(card);
+      });
+
+      container.appendChild(grid);
+    }
+
+    function checkAnswer(userValue, validAnswers) {
+      if (isTransitioning) return;
+      const clean = normalizeText(userValue);
+      const isCorrect = validAnswers.some(a => normalizeText(a) === clean);
+
+      if (isCorrect) {
+        handleSuccess();
+      } else {
+        soundError();
+        const fb = document.getElementById('feedback');
+        fb.className = 'feedback error';
+        const errMsg = ZERO_ERROR_MESSAGES[Math.floor(Math.random() * ZERO_ERROR_MESSAGES.length)];
+        fb.textContent = `⛔ ${errMsg}`;
+      }
+    }
+
+    function handleSuccess() {
+      isTransitioning = true;
+      stopTimer();
+      soundSuccess();
+
+      const fb = document.getElementById('feedback');
+      fb.className = 'feedback success';
+      fb.textContent = '✅ ¡Correcto! Desbloqueando siguiente sistema...';
+
+      const overlay = document.getElementById('successOverlay');
+      const zeroMsg = ZERO_SUCCESS_MESSAGES[currentIndex] || ZERO_SUCCESS_MESSAGES[0];
+      document.getElementById('zeroSuccessMsg').textContent = zeroMsg;
+      overlay.classList.add('active');
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        currentIndex++;
+        if (currentIndex >= CHALLENGES.length) {
+          finishGame();
+        } else {
+          loadChallenge();
+        }
+      }, 2200);
+    }
+
+    function finishGame() {
+      stopTimer();
+      soundVictory();
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('statusDot').style.background = 'var(--green)';
+      document.getElementById('statusDot').style.boxShadow = '0 0 8px var(--green)';
+      showScreen('screenFinal');
+    }
+
+    /***********************************************************************
+     * 7. EVENTOS DE BOTONES
+     ***********************************************************************/
+    document.getElementById('btnStart').addEventListener('click', () => startMission(false));
+    document.getElementById('btnRetry').addEventListener('click', () => startMission(true));
+    document.getElementById('btnPlayAgain').addEventListener('click', () => {
+      document.getElementById('statusDot').style.background = 'var(--red)';
+      document.getElementById('statusDot').style.boxShadow = '0 0 8px var(--red)';
+      startMission(true);
+    });
+
+    // Pedir pista NO detiene ni reinicia el cronómetro
+    document.getElementById('btnHint').addEventListener('click', () => {
+      document.getElementById('hintBox').classList.add('visible');
+    });
+
+    document.getElementById('soundToggle').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊 ON' : '🔇 OFF';
+    });
+  </script>
+</body>
+</html>
